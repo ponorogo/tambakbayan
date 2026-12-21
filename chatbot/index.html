@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" id="colorSchemeMeta" content="light dark" />
+<script>
+  /* Tema awal mengikuti pengaturan sistem; toggle di header chat
+     mengubahnya selama sesi ini saja (tanpa penyimpanan). */
+  (function(){
+    var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  })();
+</script>
+<link rel="icon" href="data:," />
+<title>Prototipe Chatbot Layanan Tambakbayan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme:light;
+    --bg:#eef3f0;
+    --surface:#ffffff;
+    --surface-2:#f4f8f5;
+    --ink:#14231c;
+    --muted:#4c5f55;
+    --line:#d7e2da;
+    --brand:#0b6b4f;
+    --brand-strong:#084f3a;
+    --brand-soft:#e2f1e9;
+    --accent:#e8a33d;
+    --warn-bg:#fff3d6;
+    --warn-line:#e8a33d;
+    --warn-ink:#6b4a08;
+    --bubble-bot:#ffffff;
+    --bubble-user:#0b6b4f;
+    --bubble-user-ink:#ffffff;
+    --chat-bg:#e7efe9;
+    --head-grad:linear-gradient(120deg,var(--brand-strong),var(--brand));
+    --shadow:0 18px 45px rgba(8,60,44,.14);
+    --msg-size:16.5px;
+  }
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#0d1512;
+    --surface:#16211b;
+    --surface-2:#1b2921;
+    --ink:#eef5f0;
+    --muted:#a9bcb1;
+    --line:#2a3a31;
+    --brand:#2fae82;
+    --brand-strong:#7fd6b6;
+    --brand-soft:#17352a;
+    --warn-bg:#3a2d10;
+    --warn-line:#c98f2e;
+    --warn-ink:#ffd98a;
+    --bubble-bot:#1e2d24;
+    --bubble-user:#0e7a5a;
+    --chat-bg:#111b15;
+    --head-grad:linear-gradient(120deg,#0a3d2c,#0e7a5a);
+    --shadow:0 18px 45px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:
+      radial-gradient(720px 380px at 12% -8%, rgba(47,174,130,.20), transparent 60%),
+      radial-gradient(640px 360px at 105% 0%, rgba(232,163,61,.16), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button{font-family:inherit;cursor:pointer}
+  button:focus-visible, textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 28px}
+
+  /* ---------- Prototype banner ---------- */
+  .proto-banner{
+    display:flex;gap:12px;align-items:flex-start;
+    background:var(--warn-bg);border:2px dashed var(--warn-line);
+    color:var(--warn-ink);border-radius:16px;padding:13px 16px;margin-bottom:16px;
+    font-size:15px;line-height:1.5;
+  }
+  .proto-banner svg{flex:0 0 auto;margin-top:1px}
+  .proto-banner strong{letter-spacing:.02em}
+
+  /* ---------- Layout ---------- */
+  .layout{display:grid;grid-template-columns:340px 1fr;gap:18px;align-items:start}
+
+  /* ---------- Side panel ---------- */
+  .panel{
+    background:var(--surface);border:1px solid var(--line);border-radius:22px;
+    padding:20px;box-shadow:var(--shadow);
+  }
+  .panel h1{font-size:23px;line-height:1.25;margin:0 0 8px;font-weight:800}
+  .panel .lede{margin:0 0 16px;color:var(--muted);font-size:15px;line-height:1.6}
+  .panel h2{font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--brand-strong);margin:18px 0 10px}
+  .service-list{display:grid;gap:8px}
+  .service-btn{
+    display:flex;align-items:center;gap:11px;text-align:left;width:100%;
+    background:var(--surface-2);border:1px solid var(--line);border-radius:14px;
+    padding:11px 13px;min-height:48px;color:var(--ink);font-size:15px;font-weight:600;
+    transition:border-color .15s, background .15s, transform .15s;
+  }
+  .service-btn:hover{border-color:var(--brand);background:var(--brand-soft)}
+  .service-btn:active{transform:scale(.99)}
+  .service-btn .ic{
+    flex:0 0 auto;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    background:var(--brand-soft);color:var(--brand-strong);
+  }
+  .service-btn .chev{margin-left:auto;color:var(--muted);flex:0 0 auto}
+  .privacy-note{
+    margin-top:18px;background:var(--brand-soft);border-radius:14px;padding:13px 14px;
+    font-size:14px;line-height:1.6;color:var(--ink);
+  }
+  .privacy-note strong{color:var(--brand-strong)}
+  .office-note{margin-top:12px;font-size:14px;line-height:1.65;color:var(--muted)}
+  .office-note b{color:var(--ink)}
+  .office-note a{color:var(--brand-strong);font-weight:600;overflow-wrap:anywhere}
+
+  /* ---------- Chat card ---------- */
+  .chat-card{
+    background:var(--surface);border:1px solid var(--line);border-radius:24px;
+    box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;
+    height:min(820px, calc(100dvh - 130px));min-height:560px;
+  }
+  .chat-head{
+    display:flex;align-items:center;gap:12px;padding:14px 16px;
+    background:var(--head-grad);
+    color:#fff;
+  }
+  .avatar{
+    width:46px;height:46px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
+    background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.45);color:#fff;
+  }
+  .chat-head .who{min-width:0;flex:1}
+  .chat-head .name{font-weight:800;font-size:17px;line-height:1.2}
+  .chat-head .status{font-size:13.5px;opacity:.92;display:flex;align-items:center;gap:6px;margin-top:2px}
+  .dot{width:9px;height:9px;border-radius:50%;background:#7ee2a8;box-shadow:0 0 0 3px rgba(126,226,168,.3);flex:0 0 auto}
+  .head-tools{display:flex;gap:6px;flex:0 0 auto}
+  .tool-btn{
+    min-width:40px;height:40px;padding:0 10px;border-radius:12px;border:1px solid rgba(255,255,255,.4);
+    background:rgba(255,255,255,.12);color:#fff;font-weight:700;font-size:14px;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .tool-btn:hover{background:rgba(255,255,255,.24)}
+  /* Ikon toggle tema: bulan saat terang (ketuk untuk gelap),
+     matahari saat gelap (ketuk untuk terang). */
+  #themeBtn .icon-sun{display:none}
+  :root[data-theme="dark"] #themeBtn .icon-sun{display:block}
+  :root[data-theme="dark"] #themeBtn .icon-moon{display:none}
+  /* Peralihan halus saat tema diganti */
+  body,.panel,.chat-card,.messages,.composer,.composer-hint,
+  .proto-banner,.service-btn,.chip,.bubble,.day-chip,.composer textarea{
+    transition:background-color .25s ease,color .25s ease,border-color .25s ease;
+  }
+  @media (prefers-reduced-motion: reduce){
+    body,.panel,.chat-card,.messages,.composer,.composer-hint,
+    .proto-banner,.service-btn,.chip,.bubble,.day-chip,.composer textarea{transition:none}
+  }
+
+  .messages{
+    flex:1;overflow-y:auto;padding:18px 16px 10px;background:var(--chat-bg);
+    scroll-behavior:smooth;
+  }
+  .day-chip{
+    width:fit-content;margin:0 auto 16px;background:var(--surface);color:var(--muted);
+    border:1px solid var(--line);font-size:12.5px;font-weight:600;
+    padding:5px 12px;border-radius:999px;
+  }
+  .row{display:flex;gap:9px;margin-bottom:14px;align-items:flex-end}
+  .row.user{flex-direction:row-reverse}
+  .mini-avatar{
+    width:32px;height:32px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
+    background:var(--brand);color:#fff;
+  }
+  .bubble{
+    max-width:min(78%,620px);padding:12px 15px;border-radius:18px;
+    font-size:var(--msg-size);line-height:1.62;overflow-wrap:anywhere;
+  }
+  .row.bot .bubble{background:var(--bubble-bot);border:1px solid var(--line);border-bottom-left-radius:6px}
+  .row.user .bubble{background:var(--bubble-user);color:var(--bubble-user-ink);border-bottom-right-radius:6px}
+  .bubble p{margin:0 0 9px}
+  .bubble p:last-child{margin-bottom:0}
+  .bubble ul,.bubble ol{margin:6px 0 10px;padding-left:22px}
+  .bubble li{margin:4px 0}
+  .bubble .ans-title{font-weight:800;font-size:1.04em;margin-bottom:7px}
+  .bubble .note{
+    background:var(--brand-soft);border-radius:10px;padding:9px 11px;font-size:.93em;margin-top:10px;
+  }
+  .row.user .bubble .note{background:rgba(255,255,255,.16)}
+  /* Blok arahan ke petugas bila bot belum punya jawaban */
+  .bubble .contact-card{
+    margin-top:11px;border:1px solid var(--line);border-radius:13px;
+    padding:11px 13px;background:var(--surface-2);
+  }
+  .bubble .contact-card .contact-title{font-weight:800;margin-bottom:7px}
+  .bubble .contact-row{display:flex;gap:9px;align-items:flex-start;padding:5px 0;line-height:1.5}
+  .bubble .contact-row svg{flex:0 0 auto;margin-top:3px;color:var(--brand-strong)}
+  .bubble .contact-row b{display:block;font-size:.92em}
+  .bubble .contact-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .bubble .contact-btn{
+    display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:9px 14px;
+    border-radius:999px;background:var(--brand);color:#fff;font-weight:700;
+    font-size:.94em;text-decoration:none;
+  }
+  .bubble .contact-btn.secondary{background:var(--surface);color:var(--brand-strong);border:1.5px solid var(--brand)}
+  .bubble .contact-btn:hover{background:var(--brand-strong);color:#fff}
+  .bubble .contact-hint{font-size:.88em;color:var(--muted);margin-top:8px;line-height:1.5}
+  .time{font-size:11.5px;color:var(--muted);margin-top:5px}
+  .row.user .time{text-align:right}
+  .msg-wrap{display:flex;flex-direction:column}
+  .row.user .msg-wrap{align-items:flex-end}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 16px 41px}
+  .chip{
+    min-height:40px;padding:9px 14px;border-radius:999px;font-size:14.5px;font-weight:600;
+    background:var(--surface);color:var(--brand-strong);border:1.5px solid var(--brand);
+    transition:background .15s,color .15s;
+  }
+  .chip:hover{background:var(--brand);color:#fff}
+
+  .typing{display:inline-flex;gap:5px;align-items:center;padding:4px 2px}
+  .typing span{width:8px;height:8px;border-radius:50%;background:var(--muted);animation:blink 1.1s infinite}
+  .typing span:nth-child(2){animation-delay:.18s}
+  .typing span:nth-child(3){animation-delay:.36s}
+  @keyframes blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+  @media (prefers-reduced-motion: reduce){
+    .typing span{animation:none;opacity:.7}
+    html,.messages{scroll-behavior:auto}
+  }
+
+  /* ---------- Composer ---------- */
+  .composer{
+    display:flex;gap:10px;align-items:flex-end;padding:10px 14px 14px;background:var(--surface);
+    border-top:1px solid var(--line);
+  }
+  .composer textarea{
+    flex:1;resize:none;border:1.5px solid var(--line);border-radius:16px;
+    padding:13px 15px;font-family:inherit;font-size:16.5px;line-height:1.45;
+    background:var(--surface-2);color:var(--ink);max-height:120px;min-height:52px;
+    overflow-y:auto;
+  }
+  .composer textarea::placeholder{color:var(--muted);font-size:15.5px}
+  .send-btn{
+    flex:0 0 auto;width:52px;height:52px;border-radius:16px;border:none;
+    background:var(--brand);color:#fff;display:grid;place-items:center;
+    transition:background .15s, transform .1s;
+  }
+  .send-btn:hover{background:var(--brand-strong)}
+  .send-btn:active{transform:scale(.96)}
+  .send-btn:disabled{opacity:.45;cursor:default}
+  .composer-hint{padding:0 16px 12px;background:var(--surface);font-size:12.5px;color:var(--muted);line-height:1.5}
+
+  footer{max-width:1180px;margin:0 auto;padding:0 16px 8px;color:var(--muted);font-size:13.5px;line-height:1.6;text-align:center}
+
+  /* ---------- Mobile ---------- */
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    .panel{order:2}
+    .chat-card{order:1;height:min(760px, calc(100dvh - 120px));min-height:520px}
+    .panel h1{font-size:20px}
+    .bubble{max-width:86%}
+  }
+  @media (max-width:600px){
+    .composer-hint{display:none}
+    .composer{padding-bottom:12px}
+    .messages{padding:14px 12px 8px}
+  }
+  @media (max-width:480px){
+    .wrap{padding:12px 10px 20px}
+    .chat-head .name{font-size:15.5px}
+    .chat-head .status{font-size:12.5px}
+    .avatar{width:40px;height:40px}
+    .chat-head{gap:9px;padding:12px}
+    .head-tools{gap:5px}
+    .tool-btn{min-width:38px;height:38px;padding:0 8px}
+    .tool-btn .tool-label{display:none}
+    .chips{margin-left:0}
+    .bubble{max-width:90%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="proto-banner" role="note">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    <div><strong>PROTOTIPE</strong> — syarat 15 layanan surat keterangan di halaman ini sesuai data Kelurahan Tambakbayan. Pembuatan KTP dan KK baru diarahkan langsung ke Dukcapil Ponorogo, pengantar nikah N1–N4 ke Modin Tambakbayan; jam pelayanan sesuai jadwal resmi kelurahan. Ini bukan layanan resmi, dan jawaban di sini tidak menggantikan keterangan petugas.</div>
+  </div>
+
+  <div class="layout">
+
+    <!-- ===== Side panel ===== -->
+    <aside class="panel">
+      <h1>Tanya syarat layanan, tanpa antre dulu</h1>
+      <p class="lede">Asisten contoh untuk warga Kelurahan Tambakbayan, Ponorogo. Ketik pertanyaan dengan bahasa sehari-hari, atau ketuk salah satu dari 15 layanan surat keterangan di bawah — jawabannya muncul di ruang chat.</p>
+
+      <h2>Layanan yang bisa ditanyakan</h2>
+      <div class="service-list" id="serviceList"></div>
+
+      <h2>Diarahkan ke instansi terkait</h2>
+      <div class="service-list" id="referralList"></div>
+
+      <div class="privacy-note">
+        <strong>Jaga data pribadi Anda.</strong> Jangan pernah mengetik NIK, nomor KK, atau nomor telepon di chat ini. Chatbot contoh ini tidak membutuhkan data pribadi apa pun untuk menjawab.
+      </div>
+
+      <p class="office-note">
+        <b>Kantor Kelurahan Tambakbayan</b><br>
+        Alamat: Jl. Jola-Joli No.112, Kelurahan Tambakbayan, Kecamatan Ponorogo, Kabupaten Ponorogo, Provinsi Jawa Timur<br>
+        Telepon / WhatsApp petugas: <a href="https://wa.me/628125050615" target="_blank" rel="noopener">0812-5050-615</a><br>
+        Email kelurahan: <a href="mailto:kel.tambakbayan@gmail.com">kel.tambakbayan@gmail.com</a><br>
+        WhatsApp layanan Dukcapil Ponorogo (KTP &amp; KK baru): <a href="https://wa.me/6281235027555" target="_blank" rel="noopener">0812-3502-7555</a><br>
+        Modin Tambakbayan (pengantar nikah N1–N4): <a href="https://wa.me/6285335265583" target="_blank" rel="noopener">0853-3526-5583</a><br>
+        Jam pelayanan: Senin–Kamis 08.00–11.30 &amp; 13.00–15.00 WIB; Jumat 07.00–11.00 WIB
+      </p>
+    </aside>
+
+    <!-- ===== Chat ===== -->
+    <section class="chat-card" aria-label="Ruang chat asisten layanan">
+      <div class="chat-head">
+        <div class="avatar" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M9.5 21v-5h5v5"/><circle cx="12" cy="10.5" r="1.6"/></svg>
+        </div>
+        <div class="who">
+          <div class="name">Asisten Layanan Tambakbayan</div>
+          <div class="status"><span class="dot" aria-hidden="true"></span> Menjawab syarat layanan Kelurahan Tambakbayan</div>
+        </div>
+        <div class="head-tools">
+          <button class="tool-btn" id="themeBtn" type="button" aria-pressed="false" aria-label="Beralih ke tampilan gelap" title="Tampilan gelap / terang">
+            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          </button>
+          <button class="tool-btn" id="fontBtn" type="button" aria-label="Perbesar tulisan chat" title="Perbesar / perkecil tulisan">A<span style="font-size:17px">A</span></button>
+          <button class="tool-btn" id="resetBtn" type="button" aria-label="Mulai ulang percakapan" title="Mulai ulang">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><polyline points="3 4 3 9 8 9"/></svg>
+            <span class="tool-label">Ulangi</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="messages" id="messages" aria-live="polite" aria-label="Isi percakapan"></div>
+
+      <form class="composer" id="composer">
+        <label class="sr-only" for="input" style="position:absolute;left:-9999px">Tulis pertanyaan Anda</label>
+        <textarea id="input" rows="1" placeholder="Tulis pertanyaan Anda…" autocomplete="off"></textarea>
+        <button class="send-btn" id="sendBtn" type="submit" aria-label="Kirim pertanyaan">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </form>
+      <div class="composer-hint">Tekan Enter untuk mengirim. Jangan kirim NIK / nomor KK — cukup sebutkan jenis layanannya.</div>
+    </section>
+  </div>
+</div>
+
+<footer>Prototipe untuk keperluan perancangan layanan Kelurahan Tambakbayan, Kabupaten Ponorogo. Syarat 15 layanan surat keterangan mengikuti data kelurahan; pembuatan KTP dan KK baru diarahkan ke Dukcapil Ponorogo dan pengantar nikah N1–N4 ke Modin Tambakbayan; jam pelayanan mengikuti jadwal resmi Kelurahan Tambakbayan.</footer>
+
+<script>
+"use strict";
+
+/* ============================================================
+   Basis pengetahuan lokal — pencocokan kata kunci/intent di sisi
+   klien. Tanpa API eksternal, tanpa data pribadi warga.
+   Syarat 15 layanan surat keterangan sesuai data Kelurahan
+   Tambakbayan (diterima 21 Des 2026). Pembuatan KTP dan KK baru
+   diarahkan langsung ke Dukcapil Ponorogo, pengantar nikah
+   N1-N4 ke Modin Tambakbayan (arahan 21 Des 2026); jam pelayanan
+   sesuai jadwal resmi kelurahan (21 Des 2026).
+   ============================================================ */
+
+var ICONS = {
+  id: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M5.5 16.5c.6-1.4 1.5-2 2.5-2s1.9.6 2.5 2"/><line x1="14" y1="9.5" x2="18.5" y2="9.5"/><line x1="14" y1="13" x2="18.5" y2="13"/></svg>',
+  family: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M15.5 3.1a4 4 0 0 1 0 7.8"/></svg>',
+  home: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></svg>',
+  heart: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.3 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3.4 1-4.5 2.5C10.9 4 9.3 3 7.5 3A5.5 5.5 0 0 0 2 8.5c0 2.2 1.5 4 3 5.5l7 7z"/></svg>',
+  briefcase: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>',
+  baby: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12h.01M15 12h.01"/><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/></svg>',
+  rings: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="15" r="6"/><circle cx="15" cy="15" r="6"/><path d="m12 3-2 3h4z"/></svg>',
+  move: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l-3 3 3 3"/><path d="M9 5l3-3 3 3"/><path d="M15 19l-3 3-3-3"/><path d="M19 9l3 3-3 3"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>',
+  clock: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>',
+  route: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M9 19h6.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H15"/></svg>',
+  leaf: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>',
+  scale: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 21h14"/><path d="M5 6h14"/><path d="m5 6-2.5 6a3.5 3.5 0 0 0 5 0L5 6z"/><path d="m19 6-2.5 6a3.5 3.5 0 0 0 5 0L19 6z"/></svg>',
+  fuel: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 22h12"/><path d="M4 9h10"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.8a2 2 0 0 0-.6-1.4L18 5"/></svg>',
+  wallet: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>',
+  land: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14"/><path d="M15 6v14"/></svg>',
+  activity: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
+  plane: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>'
+};
+
+/* Kontak kelurahan — email resmi kelurahan dan nomor kontak
+   person petugas (diisi atas arahan pimpinan/petugas, 20 Des 2026).
+   Tombol WhatsApp/email di blok kontak otomatis aktif, lengkap
+   dengan isi pesan awal berupa pertanyaan warga
+   (tanpa NIK/nomor KK). */
+var CONTACT = {
+  phoneDisplay: "0812-5050-615",
+  phoneIntl: "628125050615",      /* untuk tautan wa.me */
+  email: "kel.tambakbayan@gmail.com",
+  hours: "Senin–Kamis 08.00–11.30 & 13.00–15.00 WIB; Jumat 07.00–11.00 WIB"
+};
+
+function contactBlock(question){
+  var phone = CONTACT.phoneDisplay
+    ? escapeHtml(CONTACT.phoneDisplay)
+    : "<i>[isi nomor telepon / WhatsApp resmi petugas]</i>";
+  var email = CONTACT.email
+    ? escapeHtml(CONTACT.email)
+    : "<i>[isi email resmi kelurahan]</i>";
+  var actions = "";
+  if (CONTACT.phoneIntl){
+    var waText = "Sugeng siang, saya ingin bertanya syarat layanan kelurahan" +
+      (question ? ": " + question : ".");
+    actions += '<a class="contact-btn" href="https://wa.me/' + CONTACT.phoneIntl +
+      "?text=" + encodeURIComponent(waText) + '" target="_blank" rel="noopener">Chat WhatsApp petugas</a>';
+  }
+  if (CONTACT.email){
+    var subject = "Tanya syarat layanan Kelurahan Tambakbayan";
+    var body = "Sugeng siang, Bapak/Ibu petugas Kelurahan Tambakbayan.\n\n" +
+      "Saya ingin bertanya: " + (question || "syarat layanan kelurahan") + "\n\n" +
+      "Mohon informasi syarat dan alurnya. Matur nuwun.";
+    actions += '<a class="contact-btn secondary" href="mailto:' + CONTACT.email +
+      "?subject=" + encodeURIComponent(subject) +
+      "&body=" + encodeURIComponent(body) + '">Kirim email ke kelurahan</a>';
+  }
+  return '<div class="contact-card">' +
+    '<div class="contact-title">Hubungi petugas kelurahan</div>' +
+    '<div class="contact-row"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2z"/></svg>' +
+    "<div><b>Telepon / WhatsApp petugas</b>" + phone + "</div></div>" +
+    '<div class="contact-row"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>' +
+    "<div><b>Email kelurahan</b>" + email + "</div></div>" +
+    '<div class="contact-row"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>' +
+    "<div><b>Jam pelayanan</b>" + escapeHtml(CONTACT.hours) + "</div></div>" +
+    (actions ? '<div class="contact-actions">' + actions + "</div>" : "") +
+    '<div class="contact-hint">Sampaikan jenis layanannya saja — jangan kirim NIK / nomor KK lewat chat atau email.</div>' +
+    "</div>";
+}
+
+
+/* Arahan ke instansi terkait — nomor resmi dari arahan petugas
+   (21 Des 2026): layanan Dukcapil Ponorogo dan Modin Tambakbayan. */
+var DUKCAPIL = { display: "0812-3502-7555", intl: "6281235027555" };
+var MODIN = { display: "0853-3526-5583", intl: "6285335265583" };
+
+function waCard(title, label, contact, waText, buttonLabel){
+  return '<div class="contact-card">' +
+    '<div class="contact-title">' + title + "</div>" +
+    '<div class="contact-row"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.4 2.1L8.1 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.6 2z"/></svg>' +
+    "<div><b>" + label + "</b>" + contact.display + "</div></div>" +
+    '<div class="contact-actions"><a class="contact-btn" href="https://wa.me/' + contact.intl +
+      "?text=" + encodeURIComponent(waText) + '" target="_blank" rel="noopener">' + buttonLabel + "</a></div>" +
+    '<div class="contact-hint">Sampaikan keperluannya saja — jangan kirim NIK / nomor KK lewat chat.</div>' +
+    "</div>";
+}
+
+function dukcapilBody(keperluan, catatan){
+  return "<p>Untuk " + keperluan + ", Bapak/Ibu bisa <b>langsung ke Dukcapil Kabupaten Ponorogo</b>. " + catatan + "</p>" +
+    "<p>Untuk pertanyaan lebih lanjut, silakan hubungi <b>WhatsApp layanan Dukcapil Ponorogo</b>:</p>" +
+    waCard("Layanan Dukcapil Ponorogo", "WhatsApp layanan Dukcapil", DUKCAPIL,
+      "Sugeng siang, saya ingin bertanya tentang " + keperluan + ".",
+      "Chat WhatsApp Dukcapil Ponorogo");
+}
+
+function modinBody(){
+  return "<p>Untuk surat pengantar nikah <b>N1–N4</b>, Bapak/Ibu bisa <b>langsung menghubungi Modin Tambakbayan</b>:</p>" +
+    waCard("Modin Tambakbayan", "WhatsApp Modin Tambakbayan", MODIN,
+      "Sugeng siang, saya ingin bertanya tentang surat pengantar nikah N1-N4.",
+      "Chat WhatsApp Modin Tambakbayan") +
+    "<div class='note'>Sampaikan rencana dan domisili calon pengantin agar Modin bisa mengarahkan berkas yang perlu disiapkan.</div>";
+}
+
+/* Susun jawaban syarat resmi: daftar bernomor persis data kelurahan. */
+function syarat(items){
+  var h = "<p>Persyaratannya:</p><ol>";
+  items.forEach(function(it){ h += "<li>" + it + "</li>"; });
+  h += "</ol><p>Siapkan berkas di atas, lalu bawa ke kantor Kelurahan Tambakbayan pada jam layanan.</p>";
+  return h;
+}
+
+var KB = [
+  {
+    id: "ktp-baru", icon: "id", label: "KTP baru — ke Dukcapil",
+    ask: "Syarat membuat KTP baru apa saja?",
+    keywords: ["ktp baru","ktp pertama","buat ktp","bikin ktp","pembuatan ktp","perekaman ktp","rekam ktp","umur 17","usia 17","17 tahun","ektp baru","e-ktp baru","dukcapil","disdukcapil","layanan dukcapil"],
+    title: "Pembuatan KTP baru — langsung ke Dukcapil",
+    body: dukcapilBody("pembuatan KTP baru", "Pembuatan KTP dan KK baru dilayani langsung di Dukcapil, bukan di kantor kelurahan."),
+    follow: ["ktp-hilang","kk-tambah","alur-rtrw"]
+  },
+  {
+    id: "ktp-hilang", icon: "id", label: "KTP hilang / rusak — ke Dukcapil",
+    ask: "KTP saya hilang, syarat mengurusnya apa?",
+    keywords: ["ktp hilang","kehilangan ktp","ktp rusak","ktp patah","ganti ktp","penggantian ktp","ktp sobek","ktp buram","cetak ulang ktp"],
+    title: "KTP hilang / rusak — langsung ke Dukcapil",
+    body: dukcapilBody("penggantian KTP yang hilang atau rusak", "KTP diterbitkan oleh Dukcapil, jadi penggantiannya diarahkan langsung ke sana."),
+    follow: ["ktp-baru","kk-baru","jam-layanan"]
+  },
+  {
+    id: "kk-baru", icon: "family", label: "KK baru — ke Dukcapil",
+    ask: "Syarat membuat KK baru atau pisah KK apa saja?",
+    keywords: ["kk baru","pisah kk","buat kk","bikin kk","kartu keluarga baru","kk sendiri","pecah kk","membentuk keluarga"],
+    title: "Pembuatan KK baru — langsung ke Dukcapil",
+    body: dukcapilBody("pembuatan KK baru", "Pembuatan KK dan KTP baru dilayani langsung di Dukcapil, bukan di kantor kelurahan."),
+    follow: ["kk-tambah","ktp-baru","pindah-pergi"]
+  },
+  {
+    id: "kk-tambah", icon: "family", label: "Tambah anggota KK — ke Dukcapil",
+    ask: "Cara menambah anggota keluarga di KK bagaimana?",
+    keywords: ["tambah anggota kk","menambah anggota","anggota kk","masuk kk","bayi masuk kk","anak masuk kk","kurang anggota kk","mengurangi anggota"],
+    title: "Tambah anggota KK — langsung ke Dukcapil",
+    body: dukcapilBody("penambahan anggota keluarga pada KK", "KK diterbitkan oleh Dukcapil, jadi perubahannya diarahkan langsung ke sana."),
+    follow: ["akta-lahir","kk-baru","domisili"]
+  },
+  {
+    id: "domisili", icon: "home", label: "Surat keterangan domisili",
+    ask: "Syarat surat keterangan domisili apa saja?",
+    keywords: ["domisili","surat domisili","keterangan domisili","keterangan tempat tinggal","tinggal di tambakbayan","surat keterangan tinggal"],
+    title: "Syarat surat keterangan domisili",
+    body: syarat(["Surat pengantar RT/RW","Foto copy KTP dan KK","Materai 10.000 (1 lembar)"]),
+    follow: ["pindah-masuk","alur-rtrw","usaha"]
+  },
+  {
+    id: "sktm", icon: "heart", label: "SKTM (tidak mampu)",
+    ask: "Syarat membuat SKTM apa saja?",
+    keywords: ["sktm","tidak mampu","surat miskin","keterangan miskin","keterangan tidak mampu","beasiswa","bantuan sosial","bansos","keringanan biaya"],
+    title: "Syarat surat keterangan tidak mampu (SKTM)",
+    body: syarat(["Surat pengantar RT/RW","Foto copy KTP dan KK"]),
+    follow: ["domisili","penghasilan-ortu","jam-layanan"]
+  },
+  {
+    id: "usaha", icon: "briefcase", label: "Surat keterangan usaha",
+    ask: "Syarat surat keterangan usaha apa saja?",
+    keywords: ["usaha","sku","surat usaha","keterangan usaha","izin usaha","dagang","warung","umkm","nib"],
+    title: "Syarat surat keterangan usaha",
+    body: syarat(["Surat pengantar RT/RW","Foto copy KTP dan KK","Materai 10.000 (1 lembar)"]),
+    follow: ["bbm","domisili","jam-layanan"]
+  },
+  {
+    id: "akta-lahir", icon: "baby", label: "Surat keterangan kelahiran",
+    ask: "Syarat surat keterangan kelahiran apa saja?",
+    keywords: ["keterangan kelahiran","surat kelahiran","akta kelahiran","akta lahir","kelahiran anak","bayi lahir","surat lahir","keterangan lahir","skl"],
+    title: "Syarat surat keterangan kelahiran",
+    body: syarat(["Surat pengantar RT/RW","Foto copy KTP dan KK","Foto copy buku nikah","Foto copy surat keterangan kelahiran dari rumah sakit/faskes/bidan"]),
+    follow: ["kk-tambah","wali-nikah","jam-layanan"]
+  },
+  {
+    id: "nikah", icon: "rings", label: "Pengantar nikah N1–N4 — ke Modin",
+    ask: "Syarat surat pengantar nikah N1 sampai N4 apa saja?",
+    keywords: ["nikah","menikah","kawin","n1","n2","n3","n4","pengantar nikah","kua","calon pengantin","catin","modin"],
+    title: "Pengantar nikah N1–N4 — hubungi Modin Tambakbayan",
+    body: modinBody(),
+    follow: ["kk-baru","akta-lahir","alur-rtrw"]
+  },
+  {
+    id: "pindah-pergi", icon: "move", label: "Surat keterangan pindah pergi",
+    ask: "Syarat surat keterangan pindah pergi apa saja?",
+    keywords: ["pindah pergi","pindah keluar","keterangan pindah pergi","surat pindah pergi","pindah dari tambakbayan","skpwni"],
+    title: "Syarat surat keterangan pindah pergi",
+    body: syarat(["Surat pengantar RT/RW","Foto copy KTP dan KK, dan aslinya"]),
+    follow: ["pindah-masuk","domisili","alur-rtrw"]
+  },
+  {
+    id: "pindah-masuk", icon: "move", label: "Surat keterangan pindah masuk",
+    ask: "Syarat surat keterangan pindah masuk apa saja?",
+    keywords: ["pindah masuk","pindah datang","keterangan pindah masuk","surat pindah masuk","pindah ke tambakbayan","pendatang baru"],
+    title: "Syarat surat keterangan pindah masuk",
+    body: syarat(["Surat pengantar RT/RW","Foto copy KTP dan KK, dan aslinya","Surat keterangan pindah keluar dari tempat asal"]),
+    follow: ["pindah-pergi","domisili","kk-baru"]
+  },
+  {
+    id: "kematian", icon: "leaf", label: "Surat keterangan kematian",
+    ask: "Syarat surat keterangan kematian apa saja?",
+    keywords: ["keterangan kematian","surat kematian","akta kematian","meninggal dunia","anggota keluarga meninggal","kematian"],
+    title: "Syarat surat keterangan kematian",
+    body: syarat(["Surat pengantar RT/RW","Foto copy KTP dan KK pelapor","Foto copy KTP 2 orang saksi","Foto copy surat keterangan kematian dari rumah sakit, bila ada","Materai 10.000 (1 lembar)"]),
+    follow: ["ahli-waris","kk-tambah","jam-layanan"]
+  },
+  {
+    id: "ahli-waris", icon: "scale", label: "Surat keterangan ahli waris",
+    ask: "Syarat surat keterangan ahli waris apa saja?",
+    keywords: ["ahli waris","surat waris","keterangan waris","warisan"],
+    title: "Syarat surat keterangan ahli waris",
+    body: syarat(["Surat pengantar RT/RW","Foto copy KTP dan KK pelapor","Foto copy KTP 2 orang saksi (1 keluarga \u2013 1 Ketua RT/RW)"]),
+    follow: ["kematian","taksasi-tanah","alur-rtrw"]
+  },
+  {
+    id: "bbm", icon: "fuel", label: "Pengantar rekomendasi BBM tertentu",
+    ask: "Syarat surat pengantar rekomendasi pembelian BBM jenis tertentu apa saja?",
+    keywords: ["bbm","rekomendasi bbm","pembelian bbm","bbm jenis tertentu","solar subsidi","pertalite subsidi","surat bbm"],
+    title: "Syarat surat pengantar rekomendasi pembelian BBM jenis tertentu",
+    body: syarat(["Surat pengantar RT/RW","Foto copy KTP dan KK"]),
+    follow: ["usaha","domisili","jam-layanan"]
+  },
+  {
+    id: "penghasilan-ortu", icon: "wallet", label: "Keterangan penghasilan orang tua",
+    ask: "Syarat surat keterangan penghasilan orang tua apa saja?",
+    keywords: ["penghasilan orang tua","keterangan penghasilan","surat penghasilan","penghasilan ortu"],
+    title: "Syarat surat keterangan penghasilan orang tua",
+    body: syarat(["Surat pengantar RT/RW","Foto copy kartu pelajar/KTP","Foto copy KTP orang tua","Foto copy KK","Materai 10.000 (1 lembar)"]),
+    follow: ["sktm","domisili","jam-layanan"]
+  },
+  {
+    id: "taksasi-tanah", icon: "land", label: "Surat taksasi harga tanah",
+    ask: "Syarat surat taksasi harga tanah apa saja?",
+    keywords: ["taksasi","harga tanah","nilai tanah","taksasi tanah","keterangan harga tanah"],
+    title: "Syarat surat taksasi harga tanah",
+    body: syarat(["Surat pengantar RT/RW","Foto copy KTP dan KK","Foto copy sertipikat tanah","Foto copy/asli pipil pajak/SPPT (Surat Pemberitahuan Pajak Terutang)"]),
+    follow: ["ahli-waris","beda-nama","jam-layanan"]
+  },
+  {
+    id: "pbi-jk", icon: "activity", label: "Re-aktivasi PBI-JK (KIS)",
+    ask: "Syarat surat keterangan re-aktivasi PBI-JK apa saja?",
+    keywords: ["pbi","pbi-jk","reaktivasi","re-aktivasi","kartu kis","kis tidak aktif","bpjs tidak aktif","mengaktifkan kis","mengaktifkan bpjs"],
+    title: "Syarat surat keterangan re-aktivasi PBI-JK",
+    body: syarat(["Surat pengantar RT/RW","Foto copy KTP dan KK","Foto copy kartu KIS"]),
+    follow: ["sktm","domisili","jam-layanan"]
+  },
+  {
+    id: "luar-negeri", icon: "plane", label: "Pernyataan pergi ke luar negeri",
+    ask: "Syarat surat pernyataan pergi ke luar negeri apa saja?",
+    keywords: ["luar negeri","pergi ke luar negeri","pernyataan luar negeri","kerja di luar negeri","tkw","tki"],
+    title: "Syarat surat pernyataan pergi ke luar negeri",
+    body: syarat(["Surat pengantar RT/RW","Foto copy KTP dan KK"]),
+    follow: ["domisili","pindah-pergi","jam-layanan"]
+  },
+  {
+    id: "beda-nama", icon: "id", label: "Keterangan beda nama satu orang",
+    ask: "Syarat surat keterangan beda nama satu orang yang sama apa saja?",
+    keywords: ["beda nama","perbedaan nama","nama berbeda","satu orang yang sama","nama tidak sama"],
+    title: "Syarat surat keterangan beda nama satu orang yang sama",
+    body: syarat(["Surat pengantar RT/RW","Foto copy KTP dan KK","Foto copy dokumen yang menunjukkan perbedaan nama"]),
+    follow: ["taksasi-tanah","ktp-hilang","jam-layanan"]
+  },
+  {
+    id: "wali-nikah", icon: "rings", label: "Surat keterangan wali nikah",
+    ask: "Syarat surat keterangan wali nikah apa saja?",
+    keywords: ["wali nikah","keterangan wali","surat wali"],
+    title: "Syarat surat keterangan wali nikah",
+    body: syarat(["Surat pengantar RT/RW","Foto copy KTP dan KK pemohon","Foto copy KTP dan KK wali nikah"]),
+    follow: ["nikah","akta-lahir","alur-rtrw"]
+  },
+  {
+    id: "jam-layanan", icon: "clock", label: "Jam layanan kantor",
+    ask: "Jam layanan kantor kelurahan jam berapa?",
+    keywords: ["jam pelayanan","jam layanan","jam buka","jam kerja","buka jam","tutup jam","hari kerja","sabtu buka","minggu buka","jadwal kantor"],
+    title: "Jam pelayanan Kelurahan Tambakbayan",
+    body:
+      "<p>Jam pelayanan Pemerintah Kelurahan Tambakbayan:</p>" +
+      "<ul><li><b>Senin–Kamis</b><br>Pagi: 08.00–11.30 WIB<br>Siang: 13.00–15.00 WIB</li>" +
+      "<li><b>Jumat:</b> 07.00–11.00 WIB</li>" +
+      "<li><b>Sabtu, Minggu, dan hari libur nasional:</b> tutup</li></ul>" +
+      "<div class='note'>Datanglah lebih awal dari jam tutup sesi pelayanan, dan siapkan fotokopi berkas dari rumah agar prosesnya cepat.</div>",
+    follow: ["alur-rtrw","domisili","ktp-baru"]
+  },
+  {
+    id: "alur-rtrw", icon: "route", label: "Alur pengantar RT/RW",
+    ask: "Bagaimana alur meminta surat pengantar RT RW?",
+    keywords: ["pengantar rt","pengantar rw","alur rt","surat pengantar","ke rt dulu","minta pengantar","tanda tangan rt"],
+    title: "Alur surat pengantar RT/RW",
+    body:
+      "<p>Hampir semua layanan kelurahan diawali surat pengantar. Alur umumnya:</p>" +
+      "<ol><li>Datang ke Ketua RT setempat membawa KTP dan KK, sampaikan keperluan surat Anda.</li>" +
+      "<li>RT menerbitkan surat pengantar; bila diperlukan, lanjutkan meminta pengesahan Ketua RW.</li>" +
+      "<li>Bawa surat pengantar beserta syarat layanan ke loket kantor kelurahan.</li>" +
+      "<li>Petugas memverifikasi berkas; surat diproses dan ditandatangani pejabat kelurahan.</li>" +
+      "<li>Surat diambil di kelurahan sesuai waktu yang disampaikan petugas.</li></ol>" +
+      "<div class='note'>Bawa dokumen asli untuk ditunjukkan dan fotokopinya untuk diserahkan, masing-masing satu rangkap, dalam map agar rapi. Nama dan nomor Ketua RT/RW Anda dapat ditanyakan ke tetangga atau papan informasi lingkungan.</div>",
+    follow: ["jam-layanan","domisili","sktm"]
+  },
+  {
+    id: "biaya", icon: "heart", label: "Biaya layanan",
+    ask: "Apakah layanan kelurahan berbayar?",
+    keywords: ["biaya","bayar","gratis","tarif","pungli","harga surat","ongkos"],
+    title: "Biaya layanan",
+    body:
+      "<p>Layanan administrasi kependudukan (KTP, KK, akta) pada dasarnya <b>gratis</b> sesuai ketentuan perundang-undangan. Surat keterangan di kelurahan umumnya juga tidak dipungut biaya resmi.</p>" +
+      "<div class='note'>Bila ada pihak yang meminta bayaran di luar ketentuan, tanyakan dasar dan bukti pembayarannya, atau laporkan melalui kanal pengaduan resmi pemerintah daerah. Ketentuan biaya pada prototipe ini tetap perlu diverifikasi dengan SOP kelurahan.</div>",
+    follow: ["jam-layanan","alur-rtrw","sktm"]
+  },
+  {
+    id: "kontak", icon: "home", label: "Alamat & kontak kantor",
+    ask: "Di mana alamat dan kontak kantor kelurahan?",
+    keywords: ["alamat kantor","lokasi kantor","kontak","telepon","nomor wa","whatsapp petugas","hubungi petugas","nomor kelurahan"],
+    title: "Alamat & kontak kantor",
+    body:
+      "<p>Kontak Kelurahan Tambakbayan:</p>" +
+      "<ul><li>Alamat: Jl. Jola-Joli No.112, Kelurahan Tambakbayan, Kecamatan Ponorogo, Kabupaten Ponorogo, Provinsi Jawa Timur</li>" +
+      "<li>Telepon / WhatsApp petugas: 0812-5050-615</li>" +
+      "<li>Email kelurahan: kel.tambakbayan@gmail.com</li>" +
+      "<li>Jam pelayanan: Senin–Kamis 08.00–11.30 &amp; 13.00–15.00 WIB; Jumat 07.00–11.00 WIB</li></ul>" +
+      "<div class='note'>Ketuk tombol di bawah untuk langsung menghubungi petugas lewat WhatsApp atau email. Sampaikan jenis layanannya saja — jangan kirim NIK / nomor KK.</div>",
+    follow: ["jam-layanan","alur-rtrw","domisili"]
+  },
+  {
+    id: "status-surat", icon: "clock", label: "Cek status surat",
+    ask: "Bagaimana mengecek status surat saya?",
+    keywords: ["status surat","surat jadi","sudah jadi","cek surat","kapan jadi","pengambilan surat","ambil surat"],
+    title: "Mengecek status surat",
+    body:
+      "<p>Prototipe ini belum terhubung ke sistem kelurahan, jadi belum bisa mengecek status surat secara langsung.</p>" +
+      "<p>Untuk saat ini, tanyakan langsung ke petugas loket kelurahan dengan menyebutkan nama pemohon, jenis surat, dan tanggal pengajuan. Bila saat pengajuan Anda menerima tanda terima/nomor register, bawa atau sebutkan nomor itu.</p>" +
+      "<div class='note'>Pada pengembangan berikutnya, fitur ini bisa dihubungkan ke register surat kelurahan (seperti e-Arsip) agar warga dapat mengecek status dengan nomor register — tanpa membuka data pribadi warga lain.</div>",
+    follow: ["jam-layanan","kontak","alur-rtrw"]
+  }
+];
+
+var CLARIFY = [
+  {
+    test: function(t){ return /\b(ktp|e-?ktp|kartu tanda penduduk)\b/.test(t); },
+    text: "Untuk KTP, keperluannya yang mana, Bapak/Ibu?",
+    options: ["ktp-baru","ktp-hilang"]
+  },
+  {
+    test: function(t){ return /\b(kk|kartu keluarga)\b/.test(t); },
+    text: "Untuk Kartu Keluarga (KK), keperluannya yang mana?",
+    options: ["kk-baru","kk-tambah"]
+  },
+  {
+    test: function(t){ return /\bpindah\b/.test(t); },
+    text: "Pindah yang mana, Bapak/Ibu — pindah pergi dari Tambakbayan, atau pindah masuk ke Tambakbayan?",
+    options: ["pindah-pergi","pindah-masuk"]
+  },
+  {
+    test: function(t){ return /\b(surat|keterangan)\b/.test(t); },
+    text: "Surat keterangan apa yang Bapak/Ibu perlukan?",
+    options: ["domisili","sktm","usaha","ahli-waris"]
+  }
+];
+
+var GREETINGS = ["halo","hai","hei","assalamualaikum","selamat pagi","selamat siang","selamat sore","selamat malam","permisi","pagi","siang","sore","malam"];
+var THANKS = ["terima kasih","makasih","thanks","matur nuwun","suwun"];
+
+function byId(id){ for (var i=0;i<KB.length;i++) if (KB[i].id===id) return KB[i]; return null; }
+
+function normalize(s){
+  return " " + s.toLowerCase().replace(/[^a-z0-9\s-]/g," ").replace(/\s+/g," ").trim() + " ";
+}
+
+function findIntent(raw){
+  var t = normalize(raw);
+  var best = null, bestScore = 0;
+  KB.forEach(function(item){
+    var score = 0;
+    item.keywords.forEach(function(kw){
+      if (t.indexOf(" " + kw + " ") !== -1 || t.indexOf(" " + kw) !== -1) {
+        score += kw.split(" ").length * 3 + kw.length / 10;
+      }
+    });
+    if (score > bestScore){ bestScore = score; best = item; }
+  });
+  return bestScore > 0 ? best : null;
+}
+
+/* --- Pertanyaan syarat yang belum ada jawabannya ---
+   Warga yang menanyakan syarat layanan spesifik yang tidak ada di
+   basis pengetahuan (mis. "syarat surat keterangan ahli waris")
+   diarahkan ke petugas kelurahan / email, bukan dijawab dengan
+   pilihan layanan lain yang tidak ia tanyakan. Pertanyaan yang
+   masih umum ("syarat KTP apa?") tetap diklarifikasi dulu. */
+var REQUIREMENT_CUES = ["syarat","persyaratan","berkas","dokumen","mengurus","urus",
+  "mengajukan","pengajuan","membuat","buat","bikin","pembuatan","prosedur","cara"];
+var GENERIC_WORDS = ["apa","saja","bagaimana","gimana","untuk","yang","di","ke","dari",
+  "dan","atau","saya","aku","mau","ingin","perlu","butuh","mohon","info","informasi",
+  "tolong","kak","pak","bu","bapak","ibu","min","admin","harus","bawa","membawa",
+  "lengkap","kelurahan","tambakbayan","layanan","surat","keterangan","ktp","ektp",
+  "kk","kartu","keluarga","tanda","penduduk","nya","syaratnya","alurnya","alur",
+  "ketentuan","ketentuannya","dilengkapi","persyaratannya","mengurusnya",
+  "membuatnya","caranya","pengurusannya","urusnya","minta","meminta","pindah"];
+
+function unknownRequirement(raw){
+  var t = normalize(raw).trim();
+  var words = t.split(" ");
+  var hasCue = REQUIREMENT_CUES.some(function(c){ return words.indexOf(c) !== -1; });
+  /* "surat keterangan <jenis tertentu>" yang lolos dari pencocokan
+     intent berarti jenisnya spesifik dan belum ada di basis data. */
+  var specificSurat = /\bsurat (keterangan )?[a-z]+/.test(t) &&
+    !/\bsurat (keterangan )?(apa|yang|untuk|di|dari)\b/.test(t) &&
+    !/\bsurat keterangan$/.test(t);
+  if (!hasCue && !specificSurat) return false;
+  var content = words.filter(function(w){
+    return REQUIREMENT_CUES.indexOf(w) === -1 && GENERIC_WORDS.indexOf(w) === -1;
+  });
+  return content.length > 0;
+}
+
+/* "Surat keterangan <jenis>" yang jenisnya tidak ada di basis
+   pengetahuan harus diarahkan ke petugas, walaupun ada kata di
+   dalamnya yang kebetulan cocok dengan topik lain — contohnya
+   "surat keterangan belum menikah" bukan pengantar nikah. */
+var KNOWN_SURAT_KEPALA = ["domisili","usaha","tidak","miskin","tempat","tinggal",
+  "pindah","lahir","kelahiran","kematian","ahli","penghasilan","beda","wali",
+  "kehilangan","sktm","apa","yang","untuk","dari","di"];
+function unknownSuratKeterangan(raw){
+  var m = normalize(raw).match(/\bsurat keterangan ([a-z]+)/);
+  return !!m && KNOWN_SURAT_KEPALA.indexOf(m[1]) === -1;
+}
+
+function unknownAnswer(raw){
+  var q = raw.trim();
+  if (q.length > 120) q = q.slice(0, 117) + "…";
+  return {
+    html: "<p>Mohon maaf, Bapak/Ibu — untuk pertanyaan <i>“" + escapeHtml(q) +
+          "”</i> saya <b>belum punya data syarat resminya</b>, jadi saya tidak berani menebak agar Bapak/Ibu tidak salah menyiapkan berkas.</p>" +
+          "<p>Silakan tanyakan langsung ke petugas Kelurahan Tambakbayan lewat kontak berikut, atau datang ke kantor pada jam layanan:</p>" +
+          contactBlock(raw.trim()),
+    chips: ["jam-layanan","kontak","alur-rtrw"]
+  };
+}
+
+/* ================= UI ================= */
+var messagesEl = document.getElementById("messages");
+var inputEl = document.getElementById("input");
+var composerEl = document.getElementById("composer");
+var sendBtn = document.getElementById("sendBtn");
+var busy = false;
+var fontStep = 0;
+
+function nowTime(){
+  var d = new Date();
+  var h = String(d.getHours()).padStart(2,"0");
+  var m = String(d.getMinutes()).padStart(2,"0");
+  return h + "." + m;
+}
+function scrollDown(){ messagesEl.scrollTop = messagesEl.scrollHeight; }
+
+var BOT_AVATAR = '<div class="mini-avatar" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M9.5 21v-5h5v5"/></svg></div>';
+
+function addMessage(who, html){
+  var row = document.createElement("div");
+  row.className = "row " + who;
+  var inner = "";
+  if (who === "bot") inner += BOT_AVATAR;
+  inner += '<div class="msg-wrap"><div class="bubble">' + html + '</div><div class="time">' + nowTime() + '</div></div>';
+  row.innerHTML = inner;
+  messagesEl.appendChild(row);
+  scrollDown();
+  return row;
+}
+
+function addChips(ids){
+  var wrap = document.createElement("div");
+  wrap.className = "chips";
+  ids.forEach(function(id){
+    var item = byId(id);
+    if (!item) return;
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent = item.label;
+    b.addEventListener("click", function(){ ask(item.ask); });
+    wrap.appendChild(b);
+  });
+  messagesEl.appendChild(wrap);
+  scrollDown();
+}
+
+function showTyping(){
+  var row = document.createElement("div");
+  row.className = "row bot";
+  row.id = "typingRow";
+  row.innerHTML = BOT_AVATAR + '<div class="msg-wrap"><div class="bubble" aria-label="Asisten sedang mengetik"><span class="typing"><span></span><span></span><span></span></span></div></div>';
+  messagesEl.appendChild(row);
+  scrollDown();
+}
+function hideTyping(){
+  var r = document.getElementById("typingRow");
+  if (r) r.remove();
+}
+
+function botReply(html, chipIds, skipFocus){
+  busy = true; sendBtn.disabled = true;
+  showTyping();
+  var delay = 750 + Math.min(html.length / 6, 650);
+  setTimeout(function(){
+    hideTyping();
+    addMessage("bot", html);
+    if (chipIds && chipIds.length) addChips(chipIds);
+    busy = false; sendBtn.disabled = false;
+    if (!skipFocus && window.innerWidth > 700) inputEl.focus({preventScroll:true});
+  }, delay);
+}
+
+function escapeHtml(s){
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function answerFor(raw){
+  var t = normalize(raw);
+
+  /* Pengaman privasi: rangkaian angka panjang mirip NIK/nomor KK */
+  var digits = raw.replace(/\D/g,"");
+  if (digits.length >= 12){
+    return {
+      html: "<p><b>Demi keamanan, jangan kirim nomor identitas di chat ini.</b></p>" +
+            "<p>Sepertinya Bapak/Ibu mengetik rangkaian angka panjang yang bisa jadi NIK atau nomor KK. Chatbot ini tidak membutuhkannya — cukup sebutkan jenis layanannya, misalnya <i>“syarat KTP hilang”</i>.</p>" +
+            "<p>Data pribadi hanya disampaikan langsung ke petugas resmi di kantor kelurahan.</p>",
+      chips: ["ktp-hilang","kk-baru","jam-layanan"]
+    };
+  }
+
+  if (unknownSuratKeterangan(raw) || /\bbelum menikah\b/.test(t)){
+    return unknownAnswer(raw);
+  }
+
+  var intent = findIntent(raw);
+  if (intent){
+    return {
+      html: '<div class="ans-title">' + intent.title + "</div>" + intent.body +
+            (intent.id === "kontak" ? contactBlock("") : ""),
+      chips: intent.follow
+    };
+  }
+
+  /* Syarat layanan spesifik yang belum ada di basis pengetahuan:
+     arahkan ke kontak petugas / email kelurahan. */
+  if (unknownRequirement(raw)) return unknownAnswer(raw);
+
+  for (var i=0;i<CLARIFY.length;i++){
+    if (CLARIFY[i].test(t)){
+      return { html: "<p>" + CLARIFY[i].text + "</p><p>Ketuk salah satu pilihan di bawah, atau ketik lebih lengkap.</p>", chips: CLARIFY[i].options };
+    }
+  }
+
+  for (var g=0;g<GREETINGS.length;g++){
+    if (t.indexOf(" " + GREETINGS[g] + " ") !== -1){
+      return {
+        html: "<p>Sugeng rawuh, Bapak/Ibu. Saya asisten contoh layanan Kelurahan Tambakbayan.</p><p>Bapak/Ibu bisa bertanya soal syarat 15 layanan surat keterangan kelurahan, arahan pembuatan KTP dan KK baru ke Dukcapil Ponorogo, pengantar nikah N1–N4 ke Modin Tambakbayan, atau jam layanan. Mau tanya yang mana?</p>",
+        chips: ["sktm","domisili","wali-nikah","jam-layanan"]
+      };
+    }
+  }
+  for (var k=0;k<THANKS.length;k++){
+    if (t.indexOf(" " + THANKS[k]) !== -1){
+      return {
+        html: "<p>Sami-sami, Bapak/Ibu. Semoga urusannya lancar.</p><p>Kalau masih ada yang ingin ditanyakan soal layanan kelurahan, silakan ketik atau ketuk pilihan di bawah.</p>",
+        chips: ["jam-layanan","alur-rtrw","kontak"]
+      };
+    }
+  }
+
+  return {
+    html: "<p>Mohon maaf, saya belum bisa menjawab pertanyaan itu.</p>" +
+          "<p>Saya memahami syarat 15 layanan surat keterangan kelurahan (SKTM, domisili, pindah, kelahiran, kematian, ahli waris, BBM, usaha, penghasilan orang tua, taksasi tanah, PBI-JK, luar negeri, beda nama, wali nikah) plus arahan pembuatan KTP dan KK baru ke Dukcapil Ponorogo, pengantar nikah N1–N4 ke Modin Tambakbayan, dan jam layanan. Coba tanyakan dengan kata kunci layanannya, misalnya <i>“syarat SKTM”</i>.</p>" +
+          "<p>Bila keperluan Bapak/Ibu di luar topik itu, silakan hubungi langsung petugas kelurahan:</p>" +
+          contactBlock(raw.trim()),
+    chips: ["sktm","domisili","ahli-waris","jam-layanan"]
+  };
+}
+
+function ask(text){
+  if (busy || !text.trim()) return;
+  addMessage("user", escapeHtml(text.trim()).replace(/\n/g,"<br>"));
+  var ans = answerFor(text);
+  botReply(ans.html, ans.chips);
+}
+
+/* Service list */
+var serviceList = document.getElementById("serviceList");
+/* Panel samping: 15 layanan surat keterangan resmi, urutan data kelurahan. */
+var SERVICE_ORDER = ["sktm","domisili","pindah-pergi","pindah-masuk","akta-lahir",
+  "kematian","ahli-waris","bbm","usaha","penghasilan-ortu","taksasi-tanah",
+  "pbi-jk","luar-negeri","beda-nama","wali-nikah"];
+function renderServiceList(el, ids){
+  ids.map(byId).forEach(function(item){
+    if (!item) return;
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "service-btn";
+    b.innerHTML = '<span class="ic">' + ICONS[item.icon] + '</span><span>' + item.label + '</span>' +
+      '<svg class="chev" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>';
+    b.addEventListener("click", function(){
+      ask(item.ask);
+      document.querySelector(".chat-card").scrollIntoView({behavior:"smooth", block:"start"});
+    });
+    el.appendChild(b);
+  });
+}
+renderServiceList(serviceList, SERVICE_ORDER);
+/* KTP/KK baru ke Dukcapil, pengantar nikah N1-N4 ke Modin. */
+renderServiceList(document.getElementById("referralList"), ["ktp-baru","kk-baru","nikah"]);
+
+/* Composer */
+composerEl.addEventListener("submit", function(e){
+  e.preventDefault();
+  var v = inputEl.value;
+  if (!v.trim() || busy) return;
+  inputEl.value = "";
+  inputEl.style.height = "auto";
+  ask(v);
+});
+inputEl.addEventListener("keydown", function(e){
+  if (e.key === "Enter" && !e.shiftKey){
+    e.preventDefault();
+    composerEl.requestSubmit();
+  }
+});
+inputEl.addEventListener("input", function(){
+  inputEl.style.height = "auto";
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + "px";
+});
+
+/* Placeholder panjang hanya di layar lebar; di HP teks contohnya
+   membungkus dua baris dan terpotong di kotak setinggi satu baris. */
+function fitPlaceholder(){
+  inputEl.placeholder = inputEl.clientWidth >= 470
+    ? "Tulis pertanyaan… contoh: syarat SKTM apa saja?"
+    : "Tulis pertanyaan Anda…";
+}
+fitPlaceholder();
+window.addEventListener("resize", fitPlaceholder);
+
+/* Tools — toggle tampilan gelap / terang.
+   Awalnya mengikuti sistem; setelah diketuk manual, pilihan
+   pengguna yang berlaku selama sesi ini. */
+var themeBtn = document.getElementById("themeBtn");
+var themeManual = false;
+function applyTheme(theme){
+  document.documentElement.setAttribute("data-theme", theme);
+  var meta = document.getElementById("colorSchemeMeta");
+  if (meta) meta.setAttribute("content", theme);
+  themeBtn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+  themeBtn.setAttribute("aria-label",
+    theme === "dark" ? "Beralih ke tampilan terang" : "Beralih ke tampilan gelap");
+}
+applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+themeBtn.addEventListener("click", function(){
+  themeManual = true;
+  applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+});
+if (window.matchMedia){
+  var schemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  var onSchemeChange = function(e){ if (!themeManual) applyTheme(e.matches ? "dark" : "light"); };
+  if (schemeQuery.addEventListener) schemeQuery.addEventListener("change", onSchemeChange);
+  else if (schemeQuery.addListener) schemeQuery.addListener(onSchemeChange);
+}
+
+document.getElementById("resetBtn").addEventListener("click", function(){
+  if (busy) return;
+  messagesEl.innerHTML = "";
+  greet();
+});
+document.getElementById("fontBtn").addEventListener("click", function(){
+  fontStep = (fontStep + 1) % 3;
+  var sizes = ["16.5px","18.5px","20.5px"];
+  document.documentElement.style.setProperty("--msg-size", sizes[fontStep]);
+  this.setAttribute("aria-label", fontStep === 2 ? "Kembalikan ukuran tulisan chat" : "Perbesar tulisan chat");
+});
+
+function greet(){
+  var chip = document.createElement("div");
+  chip.className = "day-chip";
+  chip.textContent = "Hari ini";
+  messagesEl.appendChild(chip);
+  botReply(
+    "<p>Sugeng rawuh di <b>Asisten Layanan Tambakbayan</b> (prototipe).</p>" +
+    "<p>Saya bisa membantu menjelaskan syarat 15 layanan surat keterangan kelurahan \u2014 SKTM, domisili, pindah pergi/masuk, kelahiran, kematian, ahli waris, rekomendasi BBM, usaha, penghasilan orang tua, taksasi tanah, re-aktivasi PBI-JK, pernyataan ke luar negeri, beda nama, sampai wali nikah \u2014 plus arahan pembuatan KTP dan KK baru ke Dukcapil Ponorogo, pengantar nikah N1–N4 ke Modin Tambakbayan, dan jam layanan.</p>" +
+    "<p>Silakan ketik pertanyaan Bapak/Ibu, atau ketuk salah satu pilihan di bawah ini. <b>Jangan kirim NIK / nomor KK</b> — cukup sebutkan jenis layanannya.</p>",
+    ["sktm","domisili","ahli-waris","jam-layanan"], true
+  );
+}
+greet();
+</script>
+</body>
+</html>
