@@ -758,47 +758,200 @@ var CLARIFY = [
   }
 ];
 
-var GREETINGS = ["halo","hai","hei","permisi"];
-var THANKS = ["terima kasih","makasih","thanks","matur nuwun","suwun"];
-
 /* --- Sapaan warga ---
-   "Selamat pagi/siang/sore/malam" dibalas sapaan yang sama;
-   "assalamualaikum" (termasuk variasi ejaan seperti
-   assalamu'alaikum, asalamualaikum, atau ditambah wr. wb.)
-   dibalas "Waalaikumsalam warahmatullahi wabarakatuh".
-   Bila sapaan diikuti pertanyaan, sapaan dibalas lebih dulu
-   lalu pertanyaannya tetap dijawab seperti biasa. */
+   Sapaan yang lazim dipakai warga dibalas sopan, lalu ditawari
+   bantuan; bila sapaan diikuti pertanyaan, sapaan dibalas lebih
+   dulu dan pertanyaannya tetap dijawab seperti biasa:
+   - assalamualaikum (termasuk variasi ejaan assalamu'alaikum,
+     asalamualaikum, ditambah wr. wb.) -> Waalaikumsalam
+     warahmatullahi wabarakatuh
+   - selamat pagi/siang/sore/malam, juga singkat pagi/siang/
+     sore/malam di awal pesan -> sapaan yang sama
+   - sugeng enjing/siang/sonten/dalu/rawuh -> sapaan Jawa yang sama
+   - halo/hai/hello/hei, permisi/nuwun sewu
+   - panggilan saja di awal pesan: pak, bu, bapak, ibu, kak, mas,
+     mbak, min, admin
+   - apa kabar / pripun kabare
+   - selamat beraktivitas / selamat bekerja
+   - penutup: terima kasih, makasih, matur nuwun, matur suwun,
+     nggih, baik pak/bu, siap -> sama-sama/sami-sami
+   Frasa yang khas (assalamualaikum, selamat pagi, sugeng enjing,
+   terima kasih, dst.) dikenali di mana pun posisinya. Kata yang
+   ambigu (panggilan pak/bu/dst., nggih, siap, pagi/siang/sore/
+   malam singkat) hanya dikenali di awal pesan atau sebagai isi
+   pesan utuh, agar kata "pak" di tengah pertanyaan syarat tidak
+   memicu sapaan dan tidak mengganggu pencocokan topik layanan. */
 var SALAM_RE = /\ba?ss?alamu?[\s'’]*alaikum(?:\s+warahmatullahi\s+wabarakatuh|\s+wr\.?\s*wb\.?)?/i;
-var SELAMAT_RE = /\bselamat\s+(pagi|siang|sore|malam)\b/i;
-var SAPA_SINGKAT_RE = /^\s*(pagi|siang|sore|malam)(?=[\s!.,]|$)/i;
-
-function detectGreeting(raw){
-  var replies = [];
-  if (SALAM_RE.test(raw)) replies.push("Waalaikumsalam warahmatullahi wabarakatuh, Bapak/Ibu.");
-  var m = raw.match(SELAMAT_RE) || raw.match(SAPA_SINGKAT_RE);
-  if (m) replies.push("Selamat " + m[1].toLowerCase() + ", Bapak/Ibu.");
-  if (!replies.length) return null;
-  return "<p><b>" + replies.join(" ") + "</b></p>";
-}
-
-function stripGreeting(raw){
-  return raw
-    .replace(new RegExp(SALAM_RE.source, "gi"), " ")
-    .replace(new RegExp(SELAMAT_RE.source, "gi"), " ")
-    .replace(SAPA_SINGKAT_RE, " ")
-    .replace(/\s+/g, " ")
-    .replace(/^[\s,.;:!?-]+/, "")
-    .trim();
-}
 
 /* Kata pengisi pembuka percakapan — sapaan yang hanya diikuti
    kata-kata ini dianggap sapaan saja, bukan pertanyaan. */
 var GREETING_FILLER = ["pak","bu","bapak","ibu","min","admin","kak","mas","mbak",
-  "permisi","halo","hai","hei","mohon","maaf","mau","ingin","tanya","bertanya",
-  "info","informasi","dong","ya","wr","wb","warahmatullahi","wabarakatuh"];
-function isGreetingOnly(raw){
-  var words = normalize(stripGreeting(raw)).trim().split(" ").filter(Boolean);
-  return words.every(function(w){ return GREETING_FILLER.indexOf(w) !== -1; });
+  "permisi","halo","hallo","hai","hei","hello","mohon","maaf","mau","ingin",
+  "tanya","bertanya","info","informasi","dong","ya","wr","wb","warahmatullahi",
+  "wabarakatuh","ada","yang","bisa","bantu","dibantu","minta","tolong","soal",
+  "tentang","layanan","kelurahan","tambakbayan","banyak","sekali","banget",
+  "sanget","sangat",
+  "nggih","nggeh","siap","baik","oke","ok","eh","oh","monggo","silakan",
+  "silahkan","sekalian","selamat","sugeng"];
+function greetingWords(text){
+  return normalize(text).trim().split(" ").filter(Boolean);
+}
+function isFillerOnly(text){
+  return greetingWords(text).every(function(w){
+    return GREETING_FILLER.indexOf(w) !== -1;
+  });
+}
+
+/* Frasa sapaan khas: [kategori, pola, balasan(match)].
+   Kategori yang sama hanya dibalas sekali. */
+var GREETING_PHRASES = [
+  ["salam", new RegExp(SALAM_RE.source, "gi"), function(){
+    return "<b>Waalaikumsalam warahmatullahi wabarakatuh, Bapak/Ibu.</b>";
+  }],
+  ["selamat-waktu", /\bselamat\s+(pagi|siang|sore|malam)\b/gi, function(m){
+    return "<b>Selamat " + m[1].toLowerCase() + ", Bapak/Ibu.</b>";
+  }],
+  ["selamat-aktivitas", /\bselamat\s+(beraktivitas|beraktifitas|bekerja)\b/gi, function(m){
+    var kata = m[1].toLowerCase() === "bekerja" ? "bekerja" : "beraktivitas";
+    return "<b>Selamat " + kata + " juga, Bapak/Ibu,</b> semoga lancar.";
+  }],
+  ["sugeng", /\bsugeng\s+(enjing|enjang|siang|sonten|dalu|rawuh)\b/gi, function(m){
+    return "<b>Sugeng " + m[1].toLowerCase() + ", Bapak/Ibu.</b>";
+  }],
+  ["kabar", /\b(apa\s+kabar|pripun\s+kabare|piye\s+kabare)\b/gi, function(m){
+    if (/^apa/i.test(m[1])){
+      return "<b>Alhamdulillah, kabar baik, Bapak/Ibu.</b> Semoga Bapak/Ibu juga sehat selalu.";
+    }
+    return "<b>Alhamdulillah sae, Bapak/Ibu.</b> Mugi panjenengan ugi tansah sehat.";
+  }],
+  ["penutup", /\bmatur\s+(?:nuwun|suwun)\b|\bmatursuwun\b|\bsuwun\b/gi, function(){
+    return "<b>Sami-sami, Bapak/Ibu.</b>";
+  }],
+  ["penutup", /\b(?:terima\s+kasih|makasih|thanks|thank\s+you)\b/gi, function(){
+    return "<b>Sama-sama, Bapak/Ibu.</b>";
+  }],
+  ["permisi", /\bpermisi\b|\b(?:nuwun|nyuwun)\s+sewu\b/gi, function(){
+    return "<b>Nggih, monggo, Bapak/Ibu.</b>";
+  }],
+  ["halo", /\b(?:halo|hallo|hai|hello|hei)\b/gi, function(){
+    return "<b>Halo, Bapak/Ibu.</b>";
+  }]
+];
+
+/* Sapaan ambigu: hanya di awal pesan. [kategori, pola, balasan] */
+var GREETING_PREFIXES = [
+  ["selamat-waktu", /^\s*(pagi|siang|sore|malam)(?=[\s!.,?]|$)/i, function(m){
+    return "<b>Selamat " + m[1].toLowerCase() + ", Bapak/Ibu.</b>";
+  }],
+  ["penutup", /^\s*(?:(?:oke|ok|ya)[\s,]+)?(nggih|nggeh|siap|baik\s+(?:pak|bu|bapak|ibu|kak|mas|mbak|min|admin))(?=[\s!.,?]|$)/i, function(m){
+    return /^ngg/i.test(m[1])
+      ? "<b>Nggih, sami-sami, Bapak/Ibu.</b>"
+      : "<b>Sama-sama, Bapak/Ibu.</b>";
+  }],
+  ["panggilan", /^\s*(?:bapak|ibu|pak|bu|kak|mas|mbak|min|admin)(?:\s*\/\s*(?:pak|bu))?(?=[\s!.,?]|$)/i, function(){
+    return "<b>Nggih, Bapak/Ibu, monggo.</b>";
+  }]
+];
+
+/* Pisahkan sapaan dari isi pesan. Hasil: balasan sapaan (prefix),
+   balasan penutup di akhir pesan (suffix, mis. "syarat SKTM apa?
+   terima kasih"), sisa teks pertanyaan, dan apakah pesan hanya
+   berisi sapaan. */
+function analyzeGreeting(raw){
+  var text = " " + raw.trim() + " ";
+  var found = [];   /* {kategori, posisi, html} */
+  var suffix = null;
+
+  GREETING_PHRASES.forEach(function(rule){
+    var kategori = rule[0], pola = rule[1], buat = rule[2];
+    var pertama = null, m;
+    pola.lastIndex = 0;
+    while ((m = pola.exec(text)) !== null){
+      if (!pertama) pertama = { match: m, index: m.index };
+      if (m[0].length === 0) pola.lastIndex++;
+    }
+    if (!pertama) return;
+    /* Penutup sesudah pertanyaan ("...? terima kasih") dibalas
+       sesudah jawaban, bukan sebelumnya. */
+    if (kategori === "penutup" && !suffix){
+      var sebelum = text.slice(0, pertama.index);
+      var sesudah = text.slice(pertama.index + pertama.match[0].length);
+      if (!isFillerOnly(sebelum) && isFillerOnly(sesudah)){
+        suffix = { kategori: kategori, html: buat(pertama.match) };
+        text = text.replace(pola, " ");
+        return;
+      }
+    }
+    found.push({ kategori: kategori, posisi: pertama.index, html: buat(pertama.match) });
+    text = text.replace(pola, " ");
+  });
+
+  /* Sapaan ambigu di awal pesan, berulang untuk gabungan seperti
+     "Pak, pagi, permisi mau tanya ..." (permisi sudah terpisah
+     di atas). */
+  var rest = text.replace(/\s+/g, " ").replace(/^[\s,.;:!?-]+/, "");
+  for (var i = 0; i < 6; i++){
+    var cocok = false;
+    for (var j = 0; j < GREETING_PREFIXES.length; j++){
+      var m = rest.match(GREETING_PREFIXES[j][1]);
+      if (m){
+        found.push({ kategori: GREETING_PREFIXES[j][0], posisi: -1,
+                     html: GREETING_PREFIXES[j][2](m) });
+        rest = rest.slice(m[0].length).replace(/^[\s,.;:!?-]+/, "");
+        cocok = true;
+        break;
+      }
+    }
+    if (!cocok) break;
+  }
+
+  /* Pesan utuh yang hanya berisi panggilan/kata pengisi, mis.
+     "eh pak" atau "baik", tetap dianggap sapaan. */
+  if (!found.length && !suffix && isFillerOnly(raw) &&
+      /\b(pak|bu|bapak|ibu|kak|mas|mbak|min|admin|nggih|nggeh|siap|baik)\b/i.test(raw)){
+    found.push({ kategori: "panggilan", posisi: 0,
+                 html: "<b>Nggih, Bapak/Ibu, monggo.</b>" });
+    rest = "";
+  }
+
+  /* Satu balasan per kategori; panggilan dan permisi tidak perlu
+     dibalas tersendiri bila sudah ada sapaan lain, dan halo
+     gugur bila sudah ada salam/selamat/sugeng. */
+  var seen = {}, replies = [];
+  found.sort(function(a, b){ return a.posisi - b.posisi; });
+  found.forEach(function(f){
+    if (seen[f.kategori]){
+      /* "Siap, matur nuwun": balasan terima kasihnya (sami-sami)
+         yang dipakai, bukan balasan kata penutup di awal. */
+      var lama = seen[f.kategori];
+      if (lama.posisi < 0 && f.posisi >= 0) lama.html = f.html;
+      return;
+    }
+    seen[f.kategori] = f;
+    replies.push(f);
+  });
+  var kategoriLain = replies.some(function(f){
+    return f.kategori !== "panggilan" && f.kategori !== "permisi";
+  });
+  replies = replies.filter(function(f){
+    if (f.kategori === "panggilan" && replies.length > 1) return false;
+    if (f.kategori === "permisi" && kategoriLain) return false;
+    if (f.kategori === "halo" &&
+        (seen["salam"] || seen["selamat-waktu"] || seen["sugeng"])) return false;
+    return true;
+  });
+  if (suffix && seen["penutup"]) suffix = null;
+
+  return {
+    hasGreeting: replies.length > 0 || !!suffix,
+    prefixHtml: replies.length
+      ? "<p>" + replies.map(function(f){ return f.html; }).join(" ") + "</p>" : "",
+    suffixHtml: suffix ? "<p>" + suffix.html + "</p>" : "",
+    rest: rest.trim(),
+    greetingOnly: isFillerOnly(rest),
+    onlyClosing: replies.length > 0 &&
+      replies.every(function(f){ return f.kategori === "penutup"; })
+  };
 }
 
 function byId(id){ for (var i=0;i<KB.length;i++) if (KB[i].id===id) return KB[i]; return null; }
@@ -992,29 +1145,6 @@ function answerCore(raw){
     }
   }
 
-  if (/\bapa kabar\b/.test(t)){
-    return {
-      html: "<p>Alhamdulillah, kabar baik, Bapak/Ibu. Semoga Bapak/Ibu juga sehat selalu.</p><p>Ada yang bisa saya bantu soal layanan Kelurahan Tambakbayan?</p>",
-      chips: ["sktm","domisili","jam-layanan","kontak"]
-    };
-  }
-  for (var g=0;g<GREETINGS.length;g++){
-    if (t.indexOf(" " + GREETINGS[g] + " ") !== -1){
-      return {
-        html: "<p>Sugeng rawuh, Bapak/Ibu. Saya asisten layanan Kelurahan Tambakbayan.</p><p>Bapak/Ibu bisa bertanya soal syarat 15 layanan surat keterangan kelurahan, arahan pembuatan KTP dan KK baru ke Dukcapil Ponorogo, pengantar nikah N1–N4 ke Modin Tambakbayan, atau jam layanan. Mau tanya yang mana?</p>",
-        chips: ["sktm","domisili","wali-nikah","jam-layanan"]
-      };
-    }
-  }
-  for (var k=0;k<THANKS.length;k++){
-    if (t.indexOf(" " + THANKS[k]) !== -1){
-      return {
-        html: "<p>Sami-sami, Bapak/Ibu. Semoga urusannya lancar.</p><p>Kalau masih ada yang ingin ditanyakan soal layanan kelurahan, silakan ketik atau ketuk pilihan di bawah.</p>",
-        chips: ["jam-layanan","alur-rtrw","kontak"]
-      };
-    }
-  }
-
   return {
     html: "<p>Mohon maaf, saya belum bisa menjawab pertanyaan itu.</p>" +
           "<p>Saya memahami syarat 15 layanan surat keterangan kelurahan (SKTM, domisili, pindah, kelahiran, kematian, ahli waris, BBM, usaha, penghasilan orang tua, taksasi tanah, PBI-JK, luar negeri, beda nama, wali nikah) plus arahan pembuatan KTP dan KK baru ke Dukcapil Ponorogo, pengantar nikah N1–N4 ke Modin Tambakbayan, dan jam layanan. Coba tanyakan dengan kata kunci layanannya, misalnya <i>“syarat SKTM”</i>.</p>" +
@@ -1025,19 +1155,26 @@ function answerCore(raw){
 }
 
 /* Sapaan dibalas lebih dulu; bila diikuti pertanyaan, jawabannya
-   menyusul di bawah sapaan balasan. */
+   menyusul di bawah sapaan balasan. Penutup di akhir pesan
+   ("syarat SKTM apa? terima kasih") dibalas sesudah jawaban. */
 function answerFor(raw){
-  var greeting = detectGreeting(raw);
-  if (!greeting) return answerCore(raw);
-  if (isGreetingOnly(raw)){
+  var greeting = analyzeGreeting(raw);
+  if (!greeting.hasGreeting) return answerCore(raw);
+  if (greeting.greetingOnly){
+    var tawaran = greeting.onlyClosing
+      ? "<p>Semoga urusannya lancar. Kalau masih ada yang ingin ditanyakan soal layanan kelurahan, silakan ketik atau ketuk pilihan di bawah.</p>"
+      : "<p>Saya asisten layanan Kelurahan Tambakbayan. Ada yang bisa saya bantu? Bapak/Ibu bisa bertanya soal syarat layanan surat keterangan, jam pelayanan, alamat dan kontak kantor, atau arahan ke instansi terkait.</p>";
     return {
-      html: greeting +
-        "<p>Saya asisten layanan Kelurahan Tambakbayan. Ada yang bisa saya bantu? Bapak/Ibu bisa bertanya soal syarat layanan surat keterangan, jam pelayanan, alamat dan kontak kantor, atau arahan ke instansi terkait.</p>",
+      html: greeting.prefixHtml + greeting.suffixHtml + tawaran,
       chips: ["sktm","domisili","jam-layanan","kontak"]
     };
   }
-  var ans = answerCore(stripGreeting(raw));
-  ans.html = greeting + ans.html;
+  var ans = answerCore(greeting.rest);
+  ans.html = greeting.prefixHtml + ans.html +
+    (greeting.suffixHtml
+      ? greeting.suffixHtml +
+        "<p>Kalau masih ada yang ingin ditanyakan, silakan ketik lagi.</p>"
+      : "");
   return ans;
 }
 
